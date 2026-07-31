@@ -199,6 +199,8 @@
       <div class="card">
         <div class="meta" id="perfil-info"></div>
       </div>
+      <button class="secondary" id="btn-demo">Cargar datos de ejemplo (demo)</button>
+      <div id="demo-msg"></div>
       <button class="link" id="btn-logout">Cerrar sesión en este dispositivo</button>
     </div>
   </main>
@@ -360,6 +362,58 @@
     boot();
   });
 
+  // ============================================================
+  // Datos de ejemplo (demo) — para enseñar el flujo sin esperar
+  // a tener la base de datos real importada
+  // ============================================================
+  var DEMO_DEMANDAS = [
+    {clase:"demanda", operacion:"compra", tipo:"piso", zona:"Gijón - Centro",
+     presupuesto_min:80000, presupuesto_max:120000, habitaciones:2, estado:"cualquiera",
+     plazo:"3_meses", nota:"Cliente con hipoteca aprobada, busca cerca del centro",
+     agente_nombre:"Demo - Agente 1", agente_telefono:"600111111", agente_agencia:""},
+    {clase:"demanda", operacion:"compra", tipo:"chalet", zona:"Siero",
+     presupuesto_min:150000, presupuesto_max:220000, habitaciones:3, estado:"buen_estado",
+     plazo:"sin_prisa", nota:"Busca con jardín, sin prisa",
+     agente_nombre:"Demo - Agente 2", agente_telefono:"600222222", agente_agencia:""},
+    {clase:"demanda", operacion:"alquiler", tipo:"piso", zona:"Oviedo - Centro",
+     presupuesto_min:500, presupuesto_max:750, habitaciones:1, estado:"cualquiera",
+     plazo:"urgente", nota:"Estudiante, entra en septiembre",
+     agente_nombre:"Demo - Agente 3", agente_telefono:"600333333", agente_agencia:""}
+  ];
+  var DEMO_OFERTAS = [
+    {clase:"oferta", tipo:"piso", zona:"Gijón - Centro", precio:110000, habitaciones:2,
+     estado:"buen_estado", comision:"50% de la comisión", nota:"Piso reformado, ascensor, cerca playa",
+     agente_nombre:"Demo - Agente 4", agente_telefono:"600444444", agente_agencia:""},
+    {clase:"oferta", tipo:"chalet", zona:"Siero", precio:195000, habitaciones:4,
+     estado:"buen_estado", comision:"1.5%", nota:"Chalet con jardín y garaje doble",
+     agente_nombre:"Demo - Agente 5", agente_telefono:"600555555", agente_agencia:""},
+    {clase:"oferta", tipo:"piso", zona:"Avilés - Centro", precio:95000, habitaciones:3,
+     estado:"a_reformar", comision:"50% de la comisión", nota:"A reformar, buena orientación",
+     agente_nombre:"Demo - Agente 6", agente_telefono:"600666666", agente_agencia:""}
+  ];
+
+  document.getElementById("btn-demo").addEventListener("click", function(){
+    var msgEl = document.getElementById("demo-msg");
+    msgEl.innerHTML = '<div class="msg ok">Cargando datos de ejemplo…</div>';
+    var todos = DEMO_DEMANDAS.concat(DEMO_OFERTAS);
+    var idx = 0;
+    function siguiente(){
+      if(idx >= todos.length){
+        msgEl.innerHTML = '<div class="msg ok">Listo. Ve al Feed y pulsa Actualizar.</div>';
+        return;
+      }
+      var item = todos[idx];
+      var coleccion = item.clase === "demanda" ? "demandas" : "ofertas";
+      firestoreCreate(coleccion, item, function(){
+        idx++;
+        siguiente();
+      }, function(){
+        msgEl.innerHTML = '<div class="msg err">Error al cargar datos de ejemplo. Revisa Firebase.</div>';
+      });
+    }
+    siguiente();
+  });
+
   function renderPerfil(agent){
     var html = "<strong>" + agent.nombre + "</strong><br>" + agent.telefono;
     if(agent.agencia){ html += "<br>" + agent.agencia; }
@@ -514,6 +568,11 @@
         (it.comision ? "Comisión: " + escapeHtml(it.comision) + "<br>" : "") +
         (it.nota ? escapeHtml(it.nota) : "");
     }
+    var matchBtn = "";
+    if(!isDemanda){
+      matchBtn = '<button class="secondary btn-match" data-id="' + it._id + '" style="margin-top:10px;">Ver demandas afines</button>' +
+        '<div class="match-results" id="match-' + it._id + '"></div>';
+    }
     return '<div class="card">' +
       '<div class="row-top"><span class="badge ' + (isDemanda ? "" : "oferta") + '">' +
         (isDemanda ? "Demanda" : "Oferta") + '</span></div>' +
@@ -521,8 +580,55 @@
       '<div class="meta">' + meta + '</div>' +
       '<div class="foot"><span>' + escapeHtml(it.agente_nombre || "") + '</span>' +
       '<span>' + escapeHtml(it.agente_telefono || "") + '</span></div>' +
+      matchBtn +
       '</div>';
   }
+
+  // Match muy simple, sin IA: mismo tipo + zona parecida + precio dentro
+  // del rango de presupuesto de la demanda (con un 10% de margen)
+  function zonasParecidas(a, b){
+    if(!a || !b) return false;
+    a = a.toLowerCase().trim();
+    b = b.toLowerCase().trim();
+    return a === b || a.indexOf(b) !== -1 || b.indexOf(a) !== -1;
+  }
+
+  function encontrarMatches(oferta){
+    var demandas = feedCache.filter(function(item){ return item.clase === "demanda"; });
+    return demandas.filter(function(d){
+      if(d.tipo !== oferta.tipo) return false;
+      if(!zonasParecidas(d.zona, oferta.zona)) return false;
+      var margen = oferta.precio * 0.10;
+      if(oferta.precio < (d.presupuesto_min - margen)) return false;
+      if(d.presupuesto_max > 0 && oferta.precio > (d.presupuesto_max + margen)) return false;
+      return true;
+    });
+  }
+
+  document.getElementById("feed-list").addEventListener("click", function(e){
+    var btn = e.target;
+    if(btn.className.indexOf("btn-match") === -1) return;
+    var id = btn.getAttribute("data-id");
+    var oferta = null;
+    for(var i=0;i<feedCache.length;i++){
+      if(feedCache[i]._id === id){ oferta = feedCache[i]; break; }
+    }
+    if(!oferta) return;
+    var matches = encontrarMatches(oferta);
+    var container = document.getElementById("match-" + id);
+    if(matches.length === 0){
+      container.innerHTML = '<div class="empty" style="padding:14px 4px;">Ninguna demanda encaja todavía por zona/tipo/precio.</div>';
+      return;
+    }
+    var html = '<div style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;">' +
+      '<div style="font-size:12px;font-weight:700;color:#6b6255;margin-bottom:6px;">' +
+      matches.length + ' demanda(s) afines</div>';
+    for(var j=0;j<matches.length;j++){
+      html += renderCard(matches[j]);
+    }
+    html += '</div>';
+    container.innerHTML = html;
+  });
 
   function fmtEur(n){
     if(!n) return "-";
