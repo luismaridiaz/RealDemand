@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bolsa Inmobiliaria Asturias</title>
+<style>
+  :root{
+    --ink:#1c2b2d;
+    --paper:#f2efe9;
+    --line:#d8d2c4;
+    --accent:#2f5d55;
+    --accent-2:#b5651d;
+    --card:#ffffff;
+    --danger:#a3341f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  #app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+
+  header.top{padding:18px 16px 14px;border-bottom:1px solid var(--line);
+    display:flex;align-items:baseline;justify-content:space-between;}
+  header.top .brand{font-size:19px;font-weight:700;letter-spacing:-0.01em;}
+  header.top .brand span{color:var(--accent-2);}
+  header.top .who{font-size:12px;color:#6b6255;}
+
+  main{flex:1;padding:16px;padding-bottom:90px;}
+  .screen{display:none;}
+  .screen.active{display:block;}
+
+  h2.section-title{font-size:15px;text-transform:uppercase;letter-spacing:.06em;
+    color:#6b6255;margin:0 0 12px;}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:14px;margin-bottom:12px;}
+  .card .row-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .badge{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;
+    letter-spacing:.04em;padding:3px 8px;border-radius:100px;background:var(--accent);color:#fff;}
+  .badge.oferta{background:var(--accent-2);}
+  .card h3{margin:8px 0 4px;font-size:16px;}
+  .card .meta{font-size:13px;color:#4a453c;line-height:1.5;}
+  .card .foot{margin-top:8px;font-size:12px;color:#8a8272;display:flex;justify-content:space-between;}
+  .empty{text-align:center;color:#8a8272;font-size:14px;padding:40px 12px;}
+
+  label{display:block;font-size:13px;font-weight:600;margin:14px 0 5px;}
+  label:first-of-type{margin-top:0;}
+  input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);
+    border-radius:8px;font-size:15px;background:#fff;color:var(--ink);font-family:inherit;}
+  textarea{resize:vertical;min-height:60px;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+  button.primary{width:100%;padding:13px;margin-top:18px;background:var(--accent);
+    color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;}
+  button.primary:active{opacity:.85;}
+  button.secondary{width:100%;padding:11px;margin-top:8px;background:transparent;
+    color:var(--accent);border:1px solid var(--accent);border-radius:8px;font-size:14px;font-weight:600;}
+  button.link{background:none;border:none;color:var(--danger);font-size:13px;
+    text-decoration:underline;padding:4px 0;cursor:pointer;}
+
+  .filters{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px;}
+  .filters select{width:auto;flex-shrink:0;font-size:13px;padding:8px 10px;}
+
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);
+    display:flex;max-width:520px;margin:0 auto;}
+  nav.tabs button{flex:1;padding:10px 4px 12px;background:none;border:none;font-size:11px;
+    color:#8a8272;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;}
+  nav.tabs button .ic{font-size:19px;}
+  nav.tabs button.active{color:var(--accent);font-weight:700;}
+
+  .msg{font-size:13px;padding:10px 12px;border-radius:8px;margin-bottom:12px;}
+  .msg.ok{background:#e3ede9;color:var(--accent);}
+  .msg.err{background:#f4e2dd;color:var(--danger);}
+
+  #screen-login main{padding-top:60px;}
+  #screen-login .lockup{text-align:center;margin-bottom:30px;}
+  #screen-login .lockup .brand{font-size:24px;font-weight:700;}
+  #screen-login .lockup .brand span{color:var(--accent-2);}
+  #screen-login .lockup p{color:#6b6255;font-size:14px;margin-top:6px;}
+
+  .config-warn{font-size:12px;background:#f4e2dd;color:var(--danger);padding:10px 12px;
+    border-radius:8px;margin-bottom:16px;line-height:1.5;}
+</style>
+</head>
+<body>
+
+<div id="screen-login" class="screen active">
+  <main>
+    <div class="lockup">
+      <div class="brand">Bolsa<span>Asturias</span></div>
+      <p>Demanda y cartera entre agentes, sin intermediarios de portal.</p>
+    </div>
+    <div id="config-warning"></div>
+    <label>Tu nombre</label>
+    <input type="text" id="login-nombre" placeholder="Nombre y apellido">
+    <label>Teléfono (para que te contacten)</label>
+    <input type="tel" id="login-telefono" placeholder="6xx xxx xxx">
+    <label>Agencia (opcional)</label>
+    <input type="text" id="login-agencia" placeholder="Nombre de tu agencia">
+    <div id="login-msg"></div>
+    <button class="primary" id="btn-login">Entrar</button>
+  </main>
+</div>
+
+<div id="app" style="display:none;">
+  <header class="top">
+    <div class="brand">Bolsa<span>Asturias</span></div>
+    <div class="who" id="who-label"></div>
+  </header>
+
+  <main>
+    <div id="tab-feed" class="screen active">
+      <h2 class="section-title">Feed</h2>
+      <div class="filters">
+        <select id="filter-clase">
+          <option value="">Todo</option>
+          <option value="demanda">Demandas</option>
+          <option value="oferta">Ofertas</option>
+        </select>
+        <select id="filter-tipo">
+          <option value="">Cualquier tipo</option>
+          <option value="piso">Piso</option>
+          <option value="chalet">Chalet</option>
+          <option value="local">Local</option>
+          <option value="terreno">Terreno</option>
+        </select>
+      </div>
+      <div id="feed-msg"></div>
+      <div id="feed-list"></div>
+      <button class="secondary" id="btn-refresh">Actualizar feed</button>
+    </div>
+
+    <div id="tab-demanda" class="screen">
+      <h2 class="section-title">Nueva demanda</h2>
+      <label>Operación</label>
+      <select id="d-operacion"><option value="compra">Compra</option><option value="alquiler">Alquiler</option></select>
+      <label>Tipo de inmueble</label>
+      <select id="d-tipo">
+        <option value="piso">Piso</option><option value="chalet">Chalet</option>
+        <option value="local">Local</option><option value="terreno">Terreno</option>
+      </select>
+      <label>Zona / concejo</label>
+      <input type="text" id="d-zona" placeholder="Ej. Gijón - Somió">
+      <div class="two-col">
+        <div><label>Presupuesto mín (€)</label><input type="number" id="d-presmin" placeholder="0"></div>
+        <div><label>Presupuesto máx (€)</label><input type="number" id="d-presmax" placeholder="0"></div>
+      </div>
+      <label>Habitaciones (mín)</label>
+      <input type="number" id="d-habitaciones" placeholder="Ej. 3">
+      <label>Estado deseado</label>
+      <select id="d-estado">
+        <option value="cualquiera">Cualquiera</option>
+        <option value="buen_estado">Buen estado</option>
+        <option value="a_reformar">A reformar</option>
+        <option value="obra_nueva">Obra nueva</option>
+      </select>
+      <label>Plazo del cliente</label>
+      <select id="d-plazo">
+        <option value="urgente">Urgente</option>
+        <option value="3_meses">~3 meses</option>
+        <option value="sin_prisa">Sin prisa</option>
+      </select>
+      <label>Nota</label>
+      <textarea id="d-nota" placeholder="Detalles adicionales del cliente o la búsqueda"></textarea>
+      <div id="demanda-msg"></div>
+      <button class="primary" id="btn-publicar-demanda">Publicar demanda</button>
+    </div>
+
+    <div id="tab-oferta" class="screen">
+      <h2 class="section-title">Nueva oferta</h2>
+      <label>Tipo de inmueble</label>
+      <select id="o-tipo">
+        <option value="piso">Piso</option><option value="chalet">Chalet</option>
+        <option value="local">Local</option><option value="terreno">Terreno</option>
+      </select>
+      <label>Zona / concejo</label>
+      <input type="text" id="o-zona" placeholder="Ej. Gijón - Somió">
+      <label>Precio (€)</label>
+      <input type="number" id="o-precio" placeholder="0">
+      <label>Habitaciones</label>
+      <input type="number" id="o-habitaciones" placeholder="Ej. 3">
+      <label>Estado</label>
+      <select id="o-estado">
+        <option value="buen_estado">Buen estado</option>
+        <option value="a_reformar">A reformar</option>
+        <option value="obra_nueva">Obra nueva</option>
+      </select>
+      <label>Comisión ofrecida a quien traiga comprador</label>
+      <input type="text" id="o-comision" placeholder="Ej. 50% de la comisión, o 1.5%">
+      <label>Descripción breve</label>
+      <textarea id="o-nota" placeholder="Lo esencial de la propiedad"></textarea>
+      <div id="oferta-msg"></div>
+      <button class="primary" id="btn-publicar-oferta">Publicar oferta</button>
+    </div>
+
+    <div id="tab-perfil" class="screen">
+      <h2 class="section-title">Tu perfil</h2>
+      <div class="card">
+        <div class="meta" id="perfil-info"></div>
+      </div>
+      <button class="link" id="btn-logout">Cerrar sesión en este dispositivo</button>
+    </div>
+  </main>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="feed"><span class="ic">&#9737;</span>Feed</button>
+    <button class="tab-btn" data-tab="demanda"><span class="ic">&#43;</span>Demanda</button>
+    <button class="tab-btn" data-tab="oferta"><span class="ic">&#8962;</span>Oferta</button>
+    <button class="tab-btn" data-tab="perfil"><span class="ic">&#9679;</span>Perfil</button>
+  </nav>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ============================================================
+  // CONFIGURACIÓN — RELLENA ESTO CON TU PROYECTO FIREBASE
+  // 1. Crea un proyecto gratis en https://console.firebase.google.com
+  // 2. Activa Firestore Database (modo "producción")
+  // 3. En Firestore > Reglas, para el piloto usa temporalmente:
+  //      allow read, write: if true;
+  //    (esto abre lectura/escritura a cualquiera con el enlace de la app;
+  //     válido para probar con 30-40 agentes de confianza, NO para producción abierta)
+  // 4. Copia aquí el Project ID y una Web API Key (Configuración del proyecto > General)
+  // ============================================================
+  var FIREBASE_PROJECT_ID = "real-demand-asturias";
+  var FIREBASE_API_KEY = "AIzaSyAjQKFsehc66JzyiJklkSJ6_9kcJNWhEoE";
+
+  var configured = FIREBASE_PROJECT_ID.indexOf("TU-PROYECTO") === -1;
+  var FIRESTORE_BASE = "https://firestore.googleapis.com/v1/projects/" + FIREBASE_PROJECT_ID + "/databases/(default)/documents";
+
+  if(!configured){
+    document.getElementById("config-warning").innerHTML =
+      '<div class="config-warn">No has configurado tu proyecto Firebase todavía. ' +
+      'Edita las variables FIREBASE_PROJECT_ID y FIREBASE_API_KEY al final del archivo HTML. ' +
+      'Hasta entonces, publicar y ver el feed no funcionará.</div>';
+  }
+
+  // ============================================================
+  // Identidad del agente (localStorage — solo en este dispositivo)
+  // ============================================================
+  function getAgent(){
+    var raw = localStorage.getItem("bolsa_agente");
+    if(!raw) return null;
+    try{ return JSON.parse(raw); }catch(e){ return null; }
+  }
+  function saveAgent(nombre, telefono, agencia){
+    var agente = {nombre:nombre, telefono:telefono, agencia:agencia || ""};
+    localStorage.setItem("bolsa_agente", JSON.stringify(agente));
+    return agente;
+  }
+  function clearAgent(){
+    localStorage.removeItem("bolsa_agente");
+  }
+
+  // ============================================================
+  // Firestore REST helpers
+  // ============================================================
+  function toFirestoreFields(obj){
+    var fields = {};
+    for(var key in obj){
+      if(!obj.hasOwnProperty(key)) continue;
+      var val = obj[key];
+      if(typeof val === "number" && !isNaN(val)){
+        fields[key] = {integerValue: String(Math.round(val))};
+      } else {
+        fields[key] = {stringValue: String(val)};
+      }
+    }
+    return fields;
+  }
+
+  function fromFirestoreDoc(doc){
+    var obj = {};
+    var fields = doc.fields || {};
+    for(var key in fields){
+      if(!fields.hasOwnProperty(key)) continue;
+      var f = fields[key];
+      if(f.stringValue !== undefined) obj[key] = f.stringValue;
+      else if(f.integerValue !== undefined) obj[key] = parseInt(f.integerValue, 10);
+      else if(f.doubleValue !== undefined) obj[key] = f.doubleValue;
+    }
+    obj._id = doc.name ? doc.name.split("/").pop() : null;
+    obj._createTime = doc.createTime || "";
+    return obj;
+  }
+
+  function firestoreCreate(collection, dataObj, onOk, onErr){
+    var url = FIRESTORE_BASE + "/" + collection + "?key=" + FIREBASE_API_KEY;
+    fetch(url, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({fields: toFirestoreFields(dataObj)})
+    }).then(function(res){
+      if(!res.ok){ return res.text().then(function(t){ throw new Error(t); }); }
+      return res.json();
+    }).then(function(json){
+      onOk(fromFirestoreDoc(json));
+    }).catch(function(err){
+      onErr(err);
+    });
+  }
+
+  function firestoreList(collection, onOk, onErr){
+    var url = FIRESTORE_BASE + "/" + collection + "?key=" + FIREBASE_API_KEY + "&pageSize=200";
+    fetch(url).then(function(res){
+      if(!res.ok){ return res.text().then(function(t){ throw new Error(t); }); }
+      return res.json();
+    }).then(function(json){
+      var docs = json.documents || [];
+      var items = docs.map(fromFirestoreDoc);
+      items.sort(function(a,b){
+        return (b._createTime || "").localeCompare(a._createTime || "");
+      });
+      onOk(items);
+    }).catch(function(err){
+      onErr(err);
+    });
+  }
+
+  // ============================================================
+  // UI: login
+  // ============================================================
+  function showMsg(elId, text, isErr){
+    var el = document.getElementById(elId);
+    el.innerHTML = '<div class="msg ' + (isErr ? "err" : "ok") + '">' + text + '</div>';
+    setTimeout(function(){ el.innerHTML = ""; }, 4000);
+  }
+
+  function boot(){
+    var agent = getAgent();
+    if(agent){
+      document.getElementById("screen-login").className = "screen";
+      document.getElementById("app").style.display = "";
+      document.getElementById("who-label").textContent = agent.nombre;
+      renderPerfil(agent);
+      loadFeed();
+    } else {
+      document.getElementById("screen-login").className = "screen active";
+      document.getElementById("app").style.display = "none";
+    }
+  }
+
+  document.getElementById("btn-login").addEventListener("click", function(){
+    var nombre = document.getElementById("login-nombre").value.trim();
+    var telefono = document.getElementById("login-telefono").value.trim();
+    var agencia = document.getElementById("login-agencia").value.trim();
+    if(!nombre || !telefono){
+      showMsg("login-msg", "Rellena al menos nombre y teléfono.", true);
+      return;
+    }
+    saveAgent(nombre, telefono, agencia);
+    boot();
+  });
+
+  document.getElementById("btn-logout").addEventListener("click", function(){
+    clearAgent();
+    boot();
+  });
+
+  function renderPerfil(agent){
+    var html = "<strong>" + agent.nombre + "</strong><br>" + agent.telefono;
+    if(agent.agencia){ html += "<br>" + agent.agencia; }
+    document.getElementById("perfil-info").innerHTML = html;
+  }
+
+  // ============================================================
+  // UI: tabs
+  // ============================================================
+  var tabButtons = document.querySelectorAll(".tab-btn");
+  for(var i=0;i<tabButtons.length;i++){
+    tabButtons[i].addEventListener("click", function(){
+      var target = this.getAttribute("data-tab");
+      for(var j=0;j<tabButtons.length;j++){ tabButtons[j].className = "tab-btn"; }
+      this.className = "tab-btn active";
+      var screens = document.querySelectorAll("#app .screen");
+      for(var k=0;k<screens.length;k++){ screens[k].className = "screen"; }
+      document.getElementById("tab-" + target).className = "screen active";
+    });
+  }
+
+  // ============================================================
+  // Publicar demanda
+  // ============================================================
+  document.getElementById("btn-publicar-demanda").addEventListener("click", function(){
+    var agent = getAgent();
+    if(!agent) return;
+    var data = {
+      clase: "demanda",
+      operacion: document.getElementById("d-operacion").value,
+      tipo: document.getElementById("d-tipo").value,
+      zona: document.getElementById("d-zona").value.trim(),
+      presupuesto_min: parseInt(document.getElementById("d-presmin").value, 10) || 0,
+      presupuesto_max: parseInt(document.getElementById("d-presmax").value, 10) || 0,
+      habitaciones: parseInt(document.getElementById("d-habitaciones").value, 10) || 0,
+      estado: document.getElementById("d-estado").value,
+      plazo: document.getElementById("d-plazo").value,
+      nota: document.getElementById("d-nota").value.trim(),
+      agente_nombre: agent.nombre,
+      agente_telefono: agent.telefono,
+      agente_agencia: agent.agencia || ""
+    };
+    if(!data.zona){
+      showMsg("demanda-msg", "Indica al menos la zona.", true);
+      return;
+    }
+    firestoreCreate("demandas", data, function(){
+      showMsg("demanda-msg", "Demanda publicada.", false);
+      document.getElementById("d-zona").value = "";
+      document.getElementById("d-nota").value = "";
+    }, function(err){
+      showMsg("demanda-msg", "Error al publicar. Revisa la configuración de Firebase.", true);
+    });
+  });
+
+  // ============================================================
+  // Publicar oferta
+  // ============================================================
+  document.getElementById("btn-publicar-oferta").addEventListener("click", function(){
+    var agent = getAgent();
+    if(!agent) return;
+    var data = {
+      clase: "oferta",
+      tipo: document.getElementById("o-tipo").value,
+      zona: document.getElementById("o-zona").value.trim(),
+      precio: parseInt(document.getElementById("o-precio").value, 10) || 0,
+      habitaciones: parseInt(document.getElementById("o-habitaciones").value, 10) || 0,
+      estado: document.getElementById("o-estado").value,
+      comision: document.getElementById("o-comision").value.trim(),
+      nota: document.getElementById("o-nota").value.trim(),
+      agente_nombre: agent.nombre,
+      agente_telefono: agent.telefono,
+      agente_agencia: agent.agencia || ""
+    };
+    if(!data.zona || !data.precio){
+      showMsg("oferta-msg", "Indica al menos zona y precio.", true);
+      return;
+    }
+    firestoreCreate("ofertas", data, function(){
+      showMsg("oferta-msg", "Oferta publicada.", false);
+      document.getElementById("o-zona").value = "";
+      document.getElementById("o-nota").value = "";
+    }, function(err){
+      showMsg("oferta-msg", "Error al publicar. Revisa la configuración de Firebase.", true);
+    });
+  });
+
+  // ============================================================
+  // Feed
+  // ============================================================
+  var feedCache = [];
+
+  function loadFeed(){
+    document.getElementById("feed-list").innerHTML = "";
+    document.getElementById("feed-msg").innerHTML = '<div class="msg ok">Cargando…</div>';
+    var demandas = [], ofertas = [], pending = 2;
+
+    function done(){
+      pending--;
+      if(pending === 0){
+        feedCache = demandas.concat(ofertas);
+        feedCache.sort(function(a,b){ return (b._createTime||"").localeCompare(a._createTime||""); });
+        document.getElementById("feed-msg").innerHTML = "";
+        renderFeed();
+      }
+    }
+
+    firestoreList("demandas", function(items){ demandas = items; done(); }, function(){
+      document.getElementById("feed-msg").innerHTML = '<div class="msg err">No se pudo cargar demandas. Revisa la configuración de Firebase.</div>';
+      done();
+    });
+    firestoreList("ofertas", function(items){ ofertas = items; done(); }, function(){
+      done();
+    });
+  }
+
+  function renderFeed(){
+    var claseFilter = document.getElementById("filter-clase").value;
+    var tipoFilter = document.getElementById("filter-tipo").value;
+    var list = feedCache.filter(function(item){
+      if(claseFilter && item.clase !== claseFilter) return false;
+      if(tipoFilter && item.tipo !== tipoFilter) return false;
+      return true;
+    });
+    var container = document.getElementById("feed-list");
+    if(list.length === 0){
+      container.innerHTML = '<div class="empty">Nada publicado todavía con estos filtros.</div>';
+      return;
+    }
+    var html = "";
+    for(var i=0;i<list.length;i++){
+      var it = list[i];
+      html += renderCard(it);
+    }
+    container.innerHTML = html;
+  }
+
+  function renderCard(it){
+    var isDemanda = it.clase === "demanda";
+    var titulo = capitalize(it.tipo || "") + (it.zona ? " · " + it.zona : "");
+    var meta = "";
+    if(isDemanda){
+      meta = "Operación: " + capitalize(it.operacion || "") + "<br>" +
+        "Presupuesto: " + fmtEur(it.presupuesto_min) + " – " + fmtEur(it.presupuesto_max) + "<br>" +
+        (it.habitaciones ? "Habitaciones mín: " + it.habitaciones + "<br>" : "") +
+        "Plazo: " + capitalize((it.plazo||"").replace("_"," ")) +
+        (it.nota ? "<br>" + escapeHtml(it.nota) : "");
+    } else {
+      meta = "Precio: " + fmtEur(it.precio) + "<br>" +
+        (it.habitaciones ? "Habitaciones: " + it.habitaciones + "<br>" : "") +
+        "Estado: " + capitalize((it.estado||"").replace("_"," ")) + "<br>" +
+        (it.comision ? "Comisión: " + escapeHtml(it.comision) + "<br>" : "") +
+        (it.nota ? escapeHtml(it.nota) : "");
+    }
+    return '<div class="card">' +
+      '<div class="row-top"><span class="badge ' + (isDemanda ? "" : "oferta") + '">' +
+        (isDemanda ? "Demanda" : "Oferta") + '</span></div>' +
+      '<h3>' + escapeHtml(titulo) + '</h3>' +
+      '<div class="meta">' + meta + '</div>' +
+      '<div class="foot"><span>' + escapeHtml(it.agente_nombre || "") + '</span>' +
+      '<span>' + escapeHtml(it.agente_telefono || "") + '</span></div>' +
+      '</div>';
+  }
+
+  function fmtEur(n){
+    if(!n) return "-";
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €";
+  }
+  function capitalize(s){
+    if(!s) return "";
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function escapeHtml(s){
+    if(!s) return "";
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  document.getElementById("btn-refresh").addEventListener("click", loadFeed);
+  document.getElementById("filter-clase").addEventListener("change", renderFeed);
+  document.getElementById("filter-tipo").addEventListener("change", renderFeed);
+
+  boot();
+})();
+</script>
+</body>
+</html>
